@@ -12,18 +12,20 @@ HonoVK aims to explore, improve, and expand Vulkan support for Mali GPUs on Andr
 
 ---
 
-## Key Features (v1.1.0)
+## Key Features (v1.2.0)
 
-* **Selective AFBC (Arm Frame Buffer Compression):** Re-enables AFBC compression for internal GPU textures and render targets to reduce memory bandwidth pressure and boost FPS in 3D games, while keeping AFBC disabled exclusively on the WSI / Swapchain path.
-* **MediaTek Gralloc / HWC White Screen Fix:** Forces linear memory allocation on Android `AHardwareBuffer` (`vk_android.c`) alongside WSI AFBC restrictions, resolving per-frame white flashes and display artifacts without requiring *"Disable HW overlays"* in Android Developer Options.
+* **CPU & Compiler Optimizations:** Compiled in `release` mode with `-O3`, **ThinLTO**, NEON vectorization, `-fomit-frame-pointer`, and `-march=armv8-a -mtune=cortex-a76` for lower CPU overhead while keeping full compatibility across all ARM64 devices.
+* **Lock-Free Queue Submission & Expanded BO Pool:** Added a 32-slot atomic lock-free pool for `kbase` submissions and increased GPU buffer pool retention (`16 MB -> 64 MB`) to prevent kernel reallocation stalls in heavy 2D/3D scenes.
+* **Faster Shader Compilation & Single-File Disk Cache:** Enabled `BIFROST_DBG_NOVALIDATE` by default, added a lockless fast-path for `bc_emu_refresh_begin`, and enabled `MESA_DISK_CACHE_SINGLE_FILE=1` on Android.
+* **Selective AFBC & MediaTek Gralloc Fix:** Keeps AFBC enabled for 3D textures/render targets (`>= 256px`), uses native `U_INTERLEAVED` for small 2D sprites (`< 256px`), and enforces linear `AHardwareBuffer` (`CPU_READ_NEVER | CPU_WRITE_OFTEN`) with WSI AFBC disabled to eliminate white screen flashes on MediaTek devices without needing *"Disable HW overlays"*.
 
 ---
 
 ## Compatibility
 
-* **GPU target:** ARM Mali-G57 MC2
-* **Device tested:** Samsung Galaxy A17 5G
-* **Android:** Android 16
+* **GPU target:** ARM Mali Valhall (G57, G68, G77, G78, G610, G710) & Bifrost (G52, G71, G76)
+* **Device tested:** Samsung Galaxy A17 5G (MediaTek Helio G99 / Mali-G57 MC2)
+* **Android:** Android 16 (`minApi: 31`)
 * **Driver API:** Vulkan 1.3.370
 * **Status:** Experimental
 
@@ -31,29 +33,35 @@ HonoVK aims to explore, improve, and expand Vulkan support for Mali GPUs on Andr
 
 ---
 
+## Tested Games (Winlator)
+
+* **Dead Space:** Improved FPS and frame pacing in heavy lighting/effects scenes with zero display artifacts.
+* **Katana ZERO:** Smooth gameplay reaching 60 FPS with zero white screen flashes.
+
+---
+
 ## Downloads
 
-Download the latest compiled driver from the [Releases](https://github.com/thehonored66-stack/HonoVK/releases) page.
+Download the latest compiled driver from the [Releases](https://github.com) page.
 
 ---
 
 ## Installation
 
-1. Download the latest HonoVK package (`HonoVK-1.1.0.zip`).
+1. Download the latest HonoVK package (`HonoVK-1.2.0.zip`).
 2. Import the ZIP into a compatible Android Vulkan driver manager (such as Winlator).
-3. Select **HonoVK 1.1.0**.
+3. Select **HonoVK 1.2.0**.
 4. Test Vulkan applications and games.
 
 *Installation requirements and compatibility may vary depending on the application and device.*
 
 ---
 
-## Optional Tuning (2D Games)
+## Optional Tuning
 
-For lightweight 2D games (such as *Katana ZERO*) where internal AFBC compression is not needed, you can disable AFBC per game by setting the following environment variable in your launcher/container:
-
-* **Name:** `PANVK_DEBUG`
-* **Value:** `noafbc`
+* **Disable AFBC per game (Optional):** If needed for specific troubleshooting, set the following environment variable in your launcher/container:
+  * **Name:** `PANVK_DEBUG`
+  * **Value:** `noafbc`
 
 ---
 
@@ -65,8 +73,8 @@ HonoVK is an experimental project under active development. Features, compatibil
 
 ## Credits
 
-* [Mesa 3D Graphics Library](https://mesa3d.org/)
-* [PanVK](https://docs.mesa3d.org/drivers/panfrost.html)
+* [Mesa 3D Graphics Library](https://mesa3d.org)
+* [PanVK](https://mesa3d.org)
 * JimVulkan and contributors
 
 ---
