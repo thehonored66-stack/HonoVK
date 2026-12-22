@@ -1,84 +1,87 @@
 # HonoVK
 
-**Custom Android Vulkan Driver based on Mesa PanVK.**
+**Driver Vulkan Customizado para Android baseado no Mesa PanVK.**
 
-HonoVK is an experimental custom Vulkan driver project based on Mesa PanVK, focused on Mali GPUs and Android devices.
-
----
-
-## Overview
-
-HonoVK aims to explore, improve, and expand Vulkan support for Mali GPUs on Android through custom driver development and testing.
+O **HonoVK** é um projeto experimental de driver Vulkan customizado baseado no **Mesa PanVK (27.0.0-devel)**, focado em GPUs **Arm Mali** e dispositivos Android rodando sobre o driver de kernel padrão (`mali_kbase`).
 
 ---
 
-## Key Features (v1.2.0)
+## Visão Geral
 
-* **CPU & Compiler Optimizations:** Compiled in `release` mode with `-O3`, **ThinLTO**, NEON vectorization, `-fomit-frame-pointer`, and `-march=armv8-a -mtune=cortex-a76` for lower CPU overhead while keeping full compatibility across all ARM64 devices.
-* **Lock-Free Queue Submission & Expanded BO Pool:** Added a 32-slot atomic lock-free pool for `kbase` submissions and increased GPU buffer pool retention (`16 MB -> 64 MB`) to prevent kernel reallocation stalls in heavy 2D/3D scenes.
-* **Faster Shader Compilation & Single-File Disk Cache:** Enabled `BIFROST_DBG_NOVALIDATE` by default, added a lockless fast-path for `bc_emu_refresh_begin`, and enabled `MESA_DISK_CACHE_SINGLE_FILE=1` on Android.
-* **Selective AFBC & MediaTek Gralloc Fix:** Keeps AFBC enabled for 3D textures/render targets (`>= 256px`), uses native `U_INTERLEAVED` for small 2D sprites (`< 256px`), and enforces linear `AHardwareBuffer` (`CPU_READ_NEVER | CPU_WRITE_OFTEN`) with WSI AFBC disabled to eliminate white screen flashes on MediaTek devices without needing *"Disable HW overlays"*.
+O HonoVK tem como objetivo explorar, melhorar e expandir o suporte Vulkan para GPUs Mali no Android por meio de desenvolvimento e testes contínuos de driver customizado.
 
 ---
 
-## Compatibility
+## Principais Recursos (v2.0.0)
 
-* **GPU target:** ARM Mali Valhall (G57, G68, G77, G78, G610, G710) & Bifrost (G52, G71, G76)
-* **Device tested:** Samsung Galaxy A17 5G (MediaTek Helio G99 / Mali-G57 MC2)
-* **Android:** Android 16 (`minApi: 31`)
-* **Driver API:** Vulkan 1.3.370
+* **Compressão AFBC Interna Maximizada:** Libera compressão sem perdas AFBC para *render targets* com `STORAGE_BIT`, buffers de profundidade `D24S8` separados e superfícies `TRANSFER_DST`, reduzindo o gargalo da memória LPDDR4X.
+* **Compatibilidade Total com DXVK 2.x e Texturas BC1–BC7:** Suporte nativo a `textureCompressionBC = true` ativado junto com filtragem anisotrópica equilibrada (`4x`) para jogos DirectX 9 e DirectX 11.
+* **Pronto para Emulação de Nintendo Switch:** Decodificação rápida de hardware `decodeModeSharedExponent` (`VK_EXT_astc_decode_mode`) habilitada para texturas ASTC sem recompilação extra de shaders.
+* **Ajuste de ALU Valhall e TMU:** Execução nativa em 16-bit (`shaderInt16`, `storageBuffer16BitAccess`), bloqueio de emulação lenta `FP64`, eliminação de escritas mortas (`nir_opt_dead_write_vars`) e `lod_bias` calibrado (`+0.45f`).
+* **Auto-Boost Zero-Config:** Construtor nativo que ativa automaticamente `PAN_MESA_DEBUG=gofaster` e cache persistente de shaders de `512 MB` ao carregar o driver.
+* **Compilação Nativa ARM64:** Compilado em modo `release` com `-O3 -march=armv8.2-a+dotprod+fp16 -mcpu=cortex-a76 -mtune=cortex-a76` e linkagem direta de símbolos (`-Wl,-Bsymbolic-functions -Wl,-O2`).
+
+---
+
+## Compatibilidade
+
+* **GPUs alvo:** ARM Mali Valhall (G57, G68, G77, G78, G610, G710) e Bifrost (G52, G71, G76)
+* **Dispositivo testado:** Samsung Galaxy A17 5G (MediaTek Helio G99 / Mali-G57 MC2)
+* **Android:** Android 12+ (`minApi: 31`, testado no Android 16)
+* **API do Driver:** Vulkan 1.3 / 1.4 (`Mesa 27.0.0-devel`)
 * **Status:** Experimental
 
-*Compatibility with other Mali GPUs and Android devices has not yet been established.*
+*A compatibilidade com outras GPUs Mali e dispositivos Android ainda está em validação.*
 
 ---
 
-## Tested Games (Winlator)
+## Jogos Testados (Winlator)
 
-* **Dead Space:** Improved FPS and frame pacing in heavy lighting/effects scenes with zero display artifacts.
-* **Katana ZERO:** Smooth gameplay reaching 60 FPS with zero white screen flashes.
+* **Cuphead:** Desempenho fluido atingindo ~90 FPS estáveis sem artefatos visuais.
+* **Katana ZERO:** Jogabilidade fluida atingindo 60 FPS estáveis sem flashes de tela branca.
+* **Dead Space:** Estabilidade de quadros aprimorada com suporte completo ao DXVK 2.x.
 
 ---
 
 ## Downloads
 
-Download the latest compiled driver from the [Releases](https://github.com) page.
+Baixe a versão compilada mais recente na página de [Releases](https://github.com).
 
 ---
 
-## Installation
+## Instalação
 
-1. Download the latest HonoVK package (`HonoVK-1.2.0.zip`).
-2. Import the ZIP into a compatible Android Vulkan driver manager (such as Winlator).
-3. Select **HonoVK 1.2.0**.
-4. Test Vulkan applications and games.
+1. Baixe o pacote mais recente do HonoVK (`HonoVK-2.0.0.zip`).
+2. Importe o arquivo ZIP diretamente em um gerenciador de drivers Vulkan compatível no Android (como o Winlator ou emuladores de Switch).
+3. Selecione **HonoVK 2.0.0**.
+4. Inicie seus jogos e aplicativos Vulkan.
 
-*Installation requirements and compatibility may vary depending on the application and device.*
-
----
-
-## Optional Tuning
-
-* **Disable AFBC per game (Optional):** If needed for specific troubleshooting, set the following environment variable in your launcher/container:
-  * **Name:** `PANVK_DEBUG`
-  * **Value:** `noafbc`
+*Os requisitos de instalação e a compatibilidade podem variar dependendo do aplicativo e do dispositivo.*
 
 ---
 
-## Project Status
+## Ajustes Opcionais
 
-HonoVK is an experimental project under active development. Features, compatibility, and performance may change between releases.
+* **Desativar AFBC por jogo (Opcional):** Caso seja necessário para solucionar problemas gráficos em algum jogo específico, defina a seguinte variável de ambiente no seu launcher ou container:
+  * **Nome:** `PANVK_DEBUG`
+  * **Valor:** `noafbc`
 
 ---
 
-## Credits
+## Status do Projeto
+
+O **HonoVK** é um projeto experimental em desenvolvimento ativo. Recursos, compatibilidade e desempenho podem mudar entre as versões.
+
+---
+
+## Créditos
 
 * [Mesa 3D Graphics Library](https://mesa3d.org)
 * [PanVK](https://mesa3d.org)
-* JimVulkan and contributors
+* JimVulkan e contribuidores
 
 ---
 
-## License
+## Licença
 
-This project includes components under multiple open-source licenses. See `LICENSE` and the accompanying `NOTICE` files for details.
+Este projeto inclui componentes sob múltiplas licenças de código aberto. Consulte os arquivos `LICENSE` e `NOTICE` incluídos no pacote para mais detalhes.
