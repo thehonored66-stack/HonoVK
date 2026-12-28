@@ -12,6 +12,17 @@ O HonoVK tem como objetivo explorar, melhorar e expandir o suporte Vulkan para G
 
 ---
 
+## Novidades da Versão v2.2.0
+
+* **Correção de Tela Preta em GPUs CSF / Mali-G610 (Dimensity 8200):** Desativa `VK_ANDROID_external_format_resolve` no caminho `kbase` CSF e protege buffers nativos Android Gralloc/AHardwareBuffer, corrigindo telas pretas em emuladores nativos de Switch no Android (Eden, Citron, Sudachi, Valhall/Peanuts).
+* **Compatibilidade Aprimorada com Mali-G77 MC9 e Valhall+:** Adiciona fallback seguro de `>= 1024` threads por workgroup para kernels `mali_kbase` mais antigos e dobra a memória compartilhada de compute (`64 KB`) para aproveitar melhor caches L2 maiores.
+* **Roteamento Inteligente de Carregamento de Texturas:** Texturas pequenas que não são render targets (`< 128x128`) vão direto para `16x16 U-Interleaved` (eliminando o overhead de cabeçalho AFBC em UI, fontes e streaming dinâmico de *ports* mobile e emuladores), mantendo **100% da compressão AFBC** ativa para render targets e texturas maiores.
+* **Pool de Memória Transiente Expandido (`64 MB`) & Upload Rápido:** Aumenta a retenção do pool de BOs transientes (`16 MB -> 64 MB`) e o limite por BO (`4 MB -> 16 MB`) para reduzir chamadas `ioctl` por frame ao kernel `mali_kbase`, além de eliminar *cache flushes* redundantes da CPU em uploads não-WB.
+* **Promoção Antecipada para FP16 e Ajuste de TMU:** Promove saídas de *fragment shaders* e destinos de leitura de textura para 16-bit (`FP16`) mais cedo no pipeline NIR, com ordenação nativa `RGBA8` no WSI Android, *LOD bias* balanceado (`+0.65`) e anisotropia `2x`, **mantendo intactas todas as correções contra piscadas no Winlator**.
+* **Suporte e Reporte Vulkan 1.4:** Metadados e capacidades do pacote atualizados para expor **Vulkan 1.4** nas GPUs Valhall e 5th Gen suportadas.
+
+---
+
 ## Novidades da Versão v2.1.0
 
 * **Zero-Overhead Memory Sync & Fast-Path de Descritores:** Elimina chamadas de sistema (`ioctl`) redundantes no mapeamento de memória (`vkMapMemory`) e ignora reenvios repetitivos de *descriptor sets*, reduzindo o gargalo de CPU em emuladores e *ports* nativos.
@@ -34,10 +45,10 @@ O HonoVK tem como objetivo explorar, melhorar e expandir o suporte Vulkan para G
 
 ## Compatibilidade
 
-* **GPUs alvo:** ARM Mali Valhall (G57, G68, G77, G78, G610, G710) e Bifrost (G52, G71, G76)
+* **GPUs alvo:** ARM Mali Valhall (G57, G68, G77 MC9, G78, G610, G710, G715, G720, G925) e Bifrost (G52, G71, G76)
 * **Dispositivo testado:** Samsung Galaxy A17 5G (MediaTek Helio G99 / Mali-G57 MC2)
 * **Android:** Android 12+ (`minApi: 31`, testado no Android 16)
-* **API do Driver:** Vulkan 1.3 / 1.4 (`Mesa 27.0.0-devel`)
+* **API do Driver:** Vulkan 1.4 / 1.3 (`Mesa 27.0.0-devel`)
 * **Status:** Experimental
 
 *A compatibilidade com outras GPUs Mali e dispositivos Android ainda está em validação.*
@@ -48,8 +59,8 @@ O HonoVK tem como objetivo explorar, melhorar e expandir o suporte Vulkan para G
 
 * **Cuphead (Winlator):** Desempenho fluido atingindo ~90 FPS estáveis sem artefatos visuais.
 * **Katana ZERO (Winlator):** Jogabilidade fluida atingindo 60 FPS estáveis sem flashes de tela branca.
-* **Dead Space (Winlator):** Estabilidade de quadros aprimorada com suporte completo ao DXVK 2.x.
-* **Dark Souls Remastered (Port Nativo):** Carregamento imediato de texturas e estabilidade de quadros aprimorada.
+* **Dead Space (Winlator):** Jogável com imagem limpa, sem texturas piscando e estabilidade de quadros aprimorada.
+* **Dark Souls Remastered (Port Nativo):** Zero texturas piscando, carregamento imediato de texturas e ~20 FPS estáveis mesmo em áreas abertas pesadas como Firelink Shrine (escala `0.75x`).
 
 ---
 
@@ -61,12 +72,19 @@ Baixe a versão compilada mais recente na página de [Releases](https://github.c
 
 ## Instalação
 
-1. Baixe o pacote mais recente do HonoVK (`HonoVK-2.1.0.zip`).
+1. Baixe o pacote mais recente do HonoVK (`HonoVK-2.2.0.zip`).
 2. Importe o arquivo ZIP diretamente em um gerenciador de drivers Vulkan compatível no Android (como o Winlator, Bannerlator ou emuladores de Switch).
-3. Selecione **HonoVK 2.1.0**.
+3. Selecione **HonoVK 2.2.0**.
 4. Inicie seus jogos e aplicativos Vulkan.
 
 *Os requisitos de instalação e a compatibilidade podem variar dependendo do aplicativo e do dispositivo.*
+
+---
+
+## Perguntas Frequentes (FAQ)
+
+* **O HonoVK entende DirectX diretamente sem depender do DXVK?**
+  * Não. O HonoVK é um driver **Vulkan puro** (`libvulkan_panfrost.so`). O Android e as GPUs Arm Mali não executam DirectX (D3D9/10/11/12) nativamente — camadas de tradução como **DXVK** ou **VKD3D-Proton** são necessárias para converter chamadas DirectX em comandos Vulkan.
 
 ---
 
